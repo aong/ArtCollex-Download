@@ -1,0 +1,29 @@
+name: Copy the newest version from artcollex.com
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: mirror
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash mirror.sh
+      # GitHub stops timers in a repository without commits for 60 days.
+      - name: Keep the timer running
+        run: |
+          if [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt $((40 * 86400)) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Still here"
+            git push
+          fi
